@@ -1,0 +1,3 @@
+/programming/custom-cpu-simulation/build/CMakeFiles/custom-cpu.dir
+/programming/custom-cpu-simulation/build/CMakeFiles/edit_cache.dir
+/programming/custom-cpu-simulation/build/CMakeFiles/rebuild_cache.dir

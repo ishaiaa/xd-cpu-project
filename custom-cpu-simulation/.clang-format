@@ -1,0 +1,4 @@
+BasedOnStyle: LLVM
+BreakBeforeBraces: Allman
+IndentWidth: 2  # This is for spaces, but we'll force tabs next
+SortIncludes: Never

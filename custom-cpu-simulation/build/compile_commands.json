@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/programming/custom-cpu-simulation/build",
+  "command": "/usr/bin/g++ -g -o CMakeFiles/custom-cpu.dir/src/main.cpp.o -c /programming/custom-cpu-simulation/src/main.cpp",
+  "file": "/programming/custom-cpu-simulation/src/main.cpp",
+  "output": "CMakeFiles/custom-cpu.dir/src/main.cpp.o"
+}
+]
