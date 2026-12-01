@@ -1,0 +1,355 @@
+#DATA
+row1 db 0
+row2 db 0
+row3 db 0
+row4 db 0
+row5 db 0
+row6 db 0
+row7 db 0
+row8 db 0
+row9 db 0
+row10 db 0
+
+
+bufferWord dw "AAAAAAAA" 
+;this buffer is here only to prevent accidental
+;overwriting of the values below in case of an overflow XD
+
+ballX db 8
+ballY db 4
+ballDirectionX db 0 ;0 = move left, FFFF = move right
+ballDirectionY db 0xFFFF ;0 = move up, FFFF = move down
+
+player1Pos db 4
+player2Pos db 4
+
+isGameOver db 0
+
+#CODE
+
+start:
+    JMP game_loop
+
+handle_logic:
+    PUSH xbp            ;init stack frame
+    MOV xbp, xsp    
+
+    PUSH xoa            ;store xoa state
+    PUSH xob            ;store xob state
+    PUSH xoc            ;store xoc state
+
+    ;HANDLE BALL
+    MOV xoa, [ballX]
+    
+    MOV xob, 1
+    JE check_left_platform
+    
+    MOV xob, 14
+    JE check_right_platform
+    JMP default_case
+
+    check_left_platform:
+        MOV xoa, [ballDirectionX]   ;check if moves dowards the edge
+        JNZ default_case            ;skip if not
+        
+        MOV xoa, row1               ;Get ball row
+        MOV xob, [ballY]
+        ADD xoc
+        MOV xoa, [xoc]              ;GameOver, if no platform
+        MOV xob, 0b1000000000000000
+        AND xoa
+        JZ set_game_over
+        
+        MOV xoa, [ballDirectionX]   ;Flip Movement
+        NOT xoa
+        MOV [ballDirectionX], xoa
+        JMP default_case
+        
+
+    check_right_platform:
+        MOV xoa, [ballDirectionX]   ;check if moves dowards the edge
+        JZ default_case             ;skip if not
+
+        MOV xoa, row1               ;Get ball row
+        MOV xob, [ballY]
+        ADD xoc
+        MOV xoa, [xoc]              ;GameOver, if no platform
+        MOV xob, 0b0000000000000001
+        AND xoa
+        JZ set_game_over
+
+        MOV xoa, [ballDirectionX]   ;Flip Movement
+        NOT xoa
+        MOV [ballDirectionX], xoa
+        JMP default_case
+
+    set_game_over:
+        mov xoa, 1
+        mov [isGameOver], xoa
+        JMP default_case
+
+    default_case:
+        ;HORIZONTAL WALLS BOUNCE
+        MOV xoa, [ballY]
+    
+        MOV xob, 0
+        JE flipY
+        
+        MOV xob, 9
+        JE flipY
+
+        JMP move_ball
+
+        flipY:
+            MOV xoa, [ballDirectionY]
+            NOT xoa
+            MOV [ballDirectionY], xoa
+        
+        move_ball:
+            move_ball_horizontal:
+                MOV xoa, [ballDirectionX]
+                JZ move_ball_left
+                JNZ move_ball_right
+                
+                move_ball_left:
+                    MOV xoa, [ballX]
+                    DEC xoa
+                    MOV [ballX], xoa
+                    JMP move_ball_vertical
+                move_ball_right:
+                    MOV xoa, [ballX]
+                    INC xoa
+                    MOV [ballX], xoa
+                    JMP move_ball_vertical
+
+            move_ball_vertical:
+                MOV xoa, [ballDirectionY]
+                JZ move_ball_up
+                JNZ move_ball_down
+                move_ball_up:
+                    MOV xoa, [ballY]
+                    DEC xoa
+                    MOV [ballY], xoa
+                    JMP move_ball_finish
+                move_ball_down:
+                    MOV xoa, [ballY]
+                    INC xoa
+                    MOV [ballY], xoa
+                    JMP move_ball_finish
+
+    move_ball_finish:
+        NOP
+    read_input:
+        ;0000 0000 0000 dcba
+        ;a - player1 up
+        ;b - player1 down
+        ;c - player2 up
+        ;d - player2 down
+        IN xoc
+        p1_handler:
+            MOV xoa, xoc
+            MOV xob, 0b0000000000000001
+            AND xoa
+            JNZ p1_move_up
+
+            MOV xoa, xoc
+            MOV xob, 0b0000000000000010
+            AND xoa
+            JNZ p1_move_down
+            JMP p2_handler
+
+            p1_move_up:
+                MOV xoa, [player1Pos]
+                JZ p2_handler
+                DEC xoa
+                MOV [player1Pos], xoa
+                JMP p2_handler
+
+            p1_move_down:
+                MOV xoa, [player1Pos]
+                MOV xob, 7
+                JNL p2_handler
+                INC xoa
+                MOV [player1Pos], xoa
+                JMP p2_handler
+
+        p2_handler:
+            MOV xoa, xoc
+            MOV xob, 0b0000000000000100
+            AND xoa
+            JNZ p2_move_up
+
+            MOV xoa, xoc
+            MOV xob, 0b0000000000001000
+            AND xoa
+            JNZ p2_move_down
+            JMP continue
+            p2_move_up:
+                MOV xoa, [player2Pos]
+                JZ continue
+                DEC xoa
+                MOV [player2Pos], xoa
+                JMP continue
+            p2_move_down:
+                MOV xoa, [player2Pos]
+                MOV xob, 7
+                JNL continue
+                INC xoa
+                MOV [player2Pos], xoa
+                JMP continue
+
+    continue:
+        POP xoc             ;restore xoc state      
+        POP xob             ;restore xob state      
+        POP xoa             ;restore xoa state  
+        POP xbp             ;restore stack frame
+        RET    
+
+draw_frame:
+    PUSH xbp            ;init stack frame
+    MOV xbp, xsp    
+
+    PUSH xoa            ;store xoa state
+    PUSH xob            ;store xob state
+    PUSH xoc            ;store xoc state
+
+    MOV xna, [ballX]
+    MOV xnb, [ballY]
+    MOV xnc, [ballDirectionX]
+    MOV xnd, [ballDirectionY]
+    MOV xne, [player1Pos]
+    MOV xnf, [player2Pos]
+
+
+
+    ;SELECT BALL ROW (Y POS)
+    MOV xoa, row1
+    MOV xob, [ballY]
+    ADD xoc
+
+    ;SET BALL X POS
+    MOV xoa, 0b1000000000000000
+    MOV xob, [ballX]
+    SHR xoa
+
+    ;WRITE BALL TO SCREEN
+    MOV [xoc], xoa
+
+    MOV xoa, [isGameOver]
+    JNZ continue
+
+    gameRunning:
+        ;GET PLAYER1 POS
+        MOV xoa, row1
+        MOV xob, [player1Pos]
+        ADD xoc
+        
+
+        ;DRAW PLAYER1
+        MOV xoa, [xoc]
+        MOV xob, 0b1000000000000000
+        OR xoa
+        MOV [xoc], xoa
+
+        INC xoc
+
+        MOV xoa, [xoc]
+        MOV xob, 0b1000000000000000
+        OR xoa
+        MOV [xoc], xoa
+
+        INC xoc
+
+        MOV xoa, [xoc]
+        MOV xob, 0b1000000000000000
+        OR xoa
+        MOV [xoc], xoa
+
+        ;GET PLAYER1 POS
+        MOV xoa, row1
+        MOV xob, [player2Pos]
+        ADD xoc
+        
+
+        ;DRAW PLAYER1
+        MOV xoa, [xoc]
+        MOV xob, 0b0000000000000001
+        OR xoa
+        MOV [xoc], xoa
+
+        INC xoc
+
+        MOV xoa, [xoc]
+        MOV xob, 0b0000000000000001
+        OR xoa
+        MOV [xoc], xoa
+
+        INC xoc
+
+        MOV xoa, [xoc]
+        MOV xob, 0b0000000000000001
+        OR xoa
+        MOV [xoc], xoa
+
+    continue:
+        POP xoc             ;restore xoc state      
+        POP xob             ;restore xob state      
+        POP xoa             ;restore xoa state  
+        POP xbp             ;restore stack frame
+        RET    
+
+flush_screen:
+    PUSH xbp            ;init stack frame
+    MOV xbp, xsp    
+
+    PUSH xoa            ;store xoa state
+    PUSH xob            ;store xob state
+    PUSH xoc            ;store xoc state
+
+    MOV xoa, row1
+    MOV xob, row10
+    MOV xoc, 0
+
+    flush_screen_loop: ;UPDATE SCREEN LOOP
+        MOV [xoa], xoc
+        INC xoa
+        JNG flush_screen_loop
+
+    POP xoc             ;restore xoc state      
+    POP xob             ;restore xob state      
+    POP xoa             ;restore xoa state  
+    POP xbp             ;restore stack frame
+    RET    
+
+update_screen:
+    PUSH xbp            ;init stack frame
+    MOV xbp, xsp    
+
+    PUSH xoa            ;store xoa state
+    PUSH xob            ;store xob state
+
+    MOV xoa, row1
+    MOV xob, row10
+    
+    update_screen_loop: ;UPDATE SCREEN LOOP
+        OUT [xoa]
+        INC xoa
+        JNG update_screen_loop
+
+    POP xob             ;restore xob state      
+    POP xoa             ;restore xoa state  
+    POP xbp             ;restore stack frame
+    RET    
+
+game_loop:
+    CALL flush_screen
+    CALL draw_frame
+    CALL update_screen
+
+    MOV xoa, [isGameOver]
+    JNZ end
+
+    CALL handle_logic
+    JMP game_loop
+end:
+    HALT

@@ -1,0 +1,100 @@
+#DATA
+text1 dw "Fibbonacci sequence: "
+text1_end db 0
+
+text2 dw ", "
+text2_end db 0
+
+text3 db 0x0a
+text3_end db 0
+
+text4 dw "The integer limit has been reached!"
+text4_end db 0
+
+#CODE
+start:
+    PUSH text1
+    CALL print
+
+    HALT
+
+    MOV xnc, 0
+    MOV xnd, 1
+
+    JMP program_loop
+
+add_comma:
+    PUSH text2
+    CALL print
+
+program_loop:
+    PUSH xnd
+    CALL print_number
+
+    MOV xoa, xnc
+    MOV xob, xnd
+    MOV xnc, xnd
+    
+    ADD xnd
+
+    MOV xoa, xnd
+    JG add_comma
+    JE add_comma
+
+end_program:
+    PUSH text3
+    CALL print
+
+    PUSH text3
+    CALL print
+
+    PUSH text4
+    CALL print
+
+    HALT
+print:
+    PUSH xbp
+    MOV xbp, xsp
+    MOV xob, [xbp+2]
+    MOV xah, 0
+
+    print_loop:
+        OUT [xob], xah
+        INC xob
+        MOV xoa, [xob]
+        JNZ print_loop
+
+    POP xbp
+    RET
+
+print_number:
+    PUSH xbp
+    MOV xbp, xsp
+    MOV xoa, [xbp+2]
+    MOV xob, 10
+    MOV xxa, 0
+    convert_number_loop:
+        MOD xna
+        MOV xoc, xoa
+        MOV xoa, xna
+        MOV xob, 48
+        ADD xod
+        
+        PUSH xod
+        INC xxa
+
+        MOV xoa, xoc
+        MOV xob, 10
+        DIV xoa
+        JNZ convert_number_loop
+    
+    MOV xoa, xxa
+    MOV xah, 0
+    print_number_loop:
+        POP xxb
+        OUT xxb, xah
+        DEC xoa
+        JNZ print_number_loop
+
+    POP xbp
+    RET
